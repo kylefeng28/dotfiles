@@ -2,11 +2,13 @@
 
 # Usage: setup_user_packages.sh [-nf] [package ...]
 #   -n         dry run (print what would happen)
+#   -f         force reinstall even if already installed
 #   package    any of the keys below (default: all)
 
 set -euo pipefail
 
 DRY_RUN=false
+FORCE=false
 
 # group: user. Installed into $HOME by upstream install scripts
 # name -> install command. Skipped when `name` is already on PATH
@@ -22,6 +24,10 @@ declare -A USER_PACKAGES=(
   [hermes]="curl -fsSL https://hermes-agent.nousresearch.com/install.sh | bash"
 )
 
+# Command used to detect an existing install; defaults to the package name.
+declare -A CHECK_CMDS=(
+)
+
 # ------------------------------------------------------------------ helpers
 log() { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
 run() {
@@ -35,18 +41,21 @@ have() {
 }
 
 install_user_packages() {
+  local selected=("$@")
+  ((${#selected[@]})) || selected=("${!USER_PACKAGES[@]}")
+
   local name
-  for name in $(printf '%s\n' "${!USER_PACKAGES[@]}" | sort); do
-    if have "$name"; then
-      echo "already installed: $name"
-    else
-      log "user install: $name"
-      run bash -c "${USER_PACKAGES[$name]}"
+  for name in "${selected[@]}"; do
+    if [[ -z "${USER_PACKAGES[$name]+x}" ]]; then
+      echo "unknown package: $name" >&2
+      echo "known: ${!USER_PACKAGES[*]}" >&2
+      return 1
     fi
   done
 
   for name in $(printf '%s\n' "${selected[@]}" | sort); do
-    if have "$name"; then
+    local cmd="${CHECK_CMDS[$name]:-$name}"
+    if have "$cmd" && ! $FORCE; then
       echo "already installed: $name"
     else
       log "user install: $name"
@@ -56,11 +65,12 @@ install_user_packages() {
 }
 
 # -------------------------------------------------------------------- main
-while getopts ":n" opt; do
+while getopts ":nf" opt; do
   case "$opt" in
     n) DRY_RUN=true ;;
+    f) FORCE=true ;;
   esac
 done
 shift $((OPTIND - 1))
 
-install_user_packages
+install_user_packages "$@"

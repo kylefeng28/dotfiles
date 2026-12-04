@@ -4,15 +4,21 @@
 #
 # Usage: ./setup_arch_linux.sh [-n] [group ...]
 #   -n        dry run (print what would happen)
-#   group     any of: base dev desktop    (default: $GROUPS_DEFAULT below)
+#   group     any key of GROUP_PACKAGES below (default: $GROUPS_DEFAULT)
+#
+# Group registry: each group maps to a package list (GROUP_PACKAGES) and a service list (GROUP_SERVICES).
+# Groups listed in AUR_GROUPS install from the AUR via paru/yay instead of pacman.
 #
 # Per-host overrides: create hosts/<hostname>/setup.sh. It is sourced after the
 # defaults below, so it can append to any array or change any variable, e.g.:
 #   GROUPS_DEFAULT+=(wm)
-#   PACKAGES+=(brightnessctl)
-#   AUR_PACKAGES+=(spotify)
-#   SERVICES+=(bluetooth.service)
+#   GROUP_PACKAGES[base]+=" brightnessctl"
+#   GROUP_SERVICES[desktop]+=" foo.service"
+#   GROUP_PACKAGES[aur]+=" spotify"
+#   AUR_GROUPS+=(myaurgroup) # make another group AUR-installed
+#   GROUP_PACKAGES[myaurgroup]+=" someaurpackage"
 #   AUTOLOGIN=false
+#   SERVICES_NO_NOW["gdm.service"]=1
 #   host_setup() { echo "extra host-specific steps (runs last)"; }
 
 set -euo pipefail
@@ -22,9 +28,12 @@ HOST="${HOSTNAME:-$(hostname)}"
 DRY_RUN=false
 
 # ----------------------------------------------------------------- defaults
-GROUPS_DEFAULT=(base dev desktop)
+GROUPS_DEFAULT=(base dev desktop aur)
+AUR_GROUPS=(aur)
 
-PACKAGES=(           # group: base
+# Packages: group -> space-separated package list (groups may overlap; pacman dedups via --needed)
+declare -A GROUP_PACKAGES=()
+GROUP_PACKAGES[base]="
   fish
   jq
   neovim
@@ -35,17 +44,17 @@ PACKAGES=(           # group: base
   openssh
   tailscale
   kitty
-)
+"
 
-DEV_PACKAGES=(       # group: dev
+GROUP_PACKAGES[dev]="
   git
   base-devel
   # cmake
   glab # gitlab cli
   github-cli
-)
+"
 
-DESKTOP_PACKAGES=(        # group: desktop
+GROUP_PACKAGES[desktop]="
   sddm
   krdp
 
@@ -64,26 +73,27 @@ DESKTOP_PACKAGES=(        # group: desktop
   fcitx5-qt fcitx5-configtool # Input Method (IME) framework
   fcitx5-rime fcitx5-chinese-addons librime-data # Chinese IME
   fcitx5-mozc # Japanese IME
-)
+"
 
-# Installed with yay/paru if one is available (applies to every group).
-AUR_PACKAGES=(
-  # herdr
+# AUR-only packages; installed with paru/yay (see AUR_GROUPS above)
+GROUP_PACKAGES[aur]="
   brave-bin
+"
+
+# Services: group -> space-separated systemd units
+# Enabled with `systemctl enable --now`
+declare -A GROUP_SERVICES=(
+  [base]="sshd.service tailscaled.service"
+  [desktop]="sddm.service"
 )
 
-# Enabled with `systemctl enable --now` (applies to every group).
-SERVICES=(
-  sshd.service
-  tailscaled.service
+# Units that are enabled WITHOUT --now, because starting them immediately
+# would kill the current session (display managers, compositors, ...)
+declare -A SERVICES_NO_NOW=(
+  ["sddm.service"]=1
 )
 
-# Services only enabled when the desktop group is selected.
-DESKTOP_SERVICES=(
-  sddm.service
-)
-
-# SDDM autologin + KDE lock-on-start (desktop group).
+# SDDM autologin + KDE lock-on-start (desktop group)
 AUTOLOGIN=true
 AUTOLOGIN_USER="${SUDO_USER:-${USER:-$(logname)}}"
 AUTOLOGIN_SESSION=plasma
@@ -99,7 +109,7 @@ run() {
   if $DRY_RUN; then printf '[dry-run] %s\n' "$*"; else "$@"; fi
 }
 
-# write_root_file <path> <content>: only touches the file if content differs.
+# write_root_file <path> <content>: only touches the file if content differs
 write_root_file() {
   local path="$1" content="$2"
   if [[ -f "$path" ]] && [[ "$(cat "$path" 2>/dev/null)" == "$content" ]]; then
@@ -119,9 +129,26 @@ aur_helper() {
   command -v paru || command -v yay || true
 }
 
-in_groups() {
+# group_selected <group>: true if <group> is among the selected groups
+group_selected() {
   local g
   for g in "${SELECTED[@]}"; do [[ "$g" == "$1" ]] && return 0; done
+  return 1
+}
+
+# group_words <group> <assoc-array>: echo the group's list, one word per line
+# (inline and whole-line comments stripped); pass the array by name
+group_words() {
+  local -n __map=$2
+  local words="${__map[$1]:-}"
+  # drop comments, then one word per line
+  printf '%s\n' "$words" | sed -e 's/#.*//' | tr -s '[:space:]' '\n'
+}
+
+# is_aur_group <group>: true if the group's packages install via the AUR helper
+is_aur_group() {
+  local g
+  for g in "${AUR_GROUPS[@]}"; do [[ "$g" == "$1" ]] && return 0; done
   return 1
 }
 
@@ -129,6 +156,7 @@ configure_sudo() {
   TARGET=/etc/sudoers.d/00-pwfeedback
   write_root_file "$TARGET" "# Show asterisks
 Defaults pwfeedback"
+
   if ! $DRY_RUN; then
     sudo visudo -csf "$TARGET"
     sudo chmod 0440 "$TARGET"
@@ -139,29 +167,36 @@ Defaults pwfeedback"
 # ------------------------------------------------------------------- steps
 install_packages() {
   local pkgs=()
-  in_groups base && pkgs+=("${PACKAGES[@]}")
-  in_groups dev && pkgs+=("${DEV_PACKAGES[@]}")
-  in_groups desktop && pkgs+=("${DESKTOP_PACKAGES[@]}")
+  local group pkg
+  for group in "${SELECTED[@]}"; do
+    local list=()
+    while read -r pkg; do
+      [[ -n "$pkg" ]] && list+=("$pkg")
+    done < <(group_words "$group" GROUP_PACKAGES)
+    ((${#list[@]})) || continue
+
+    if is_aur_group "$group"; then
+      local helper
+      helper="$(aur_helper)"
+      if [[ -n "$helper" ]]; then
+        log "aur ($(basename "$helper")) [${group}]: ${list[*]}"
+        run "$helper" -S --needed --noconfirm "${list[@]}"
+      else
+        echo "skipping AUR group '$group' (no paru/yay): ${list[*]}"
+      fi
+    else
+      pkgs+=("${list[@]}")
+    fi
+  done
 
   if ((${#pkgs[@]})); then
     log "pacman: ${pkgs[*]}"
     run sudo pacman -S --needed --noconfirm "${pkgs[@]}"
   fi
-
-  if ((${#AUR_PACKAGES[@]})); then
-    local helper
-    helper="$(aur_helper)"
-    if [[ -n "$helper" ]]; then
-      log "aur ($(basename "$helper")): ${AUR_PACKAGES[*]}"
-      run "$helper" -S --needed --noconfirm "${AUR_PACKAGES[@]}"
-    else
-      echo "skipping AUR packages (no paru/yay): ${AUR_PACKAGES[*]}"
-    fi
-  fi
 }
 
 configure_desktop() {
-  in_groups desktop || return 0
+  group_selected desktop || return 0
 
   if $AUTOLOGIN; then
     # https://wiki.archlinux.org/title/SDDM#Autologin
@@ -176,17 +211,18 @@ LockOnStart=true"
 }
 
 enable_services() {
-  local units=("${SERVICES[@]}")
-  in_groups desktop && units+=("${DESKTOP_SERVICES[@]}")
-  local unit
-  for unit in "${units[@]}"; do
-    log "enable $unit"
-    # Note: enabling a display manager with --now would kill the current session.
-    if [[ "$unit" == sddm.service ]]; then
-      run sudo systemctl enable "$unit"
-    else
-      run sudo systemctl enable --now "$unit"
-    fi
+  local group unit
+  for group in "${SELECTED[@]}"; do
+    while read -r unit; do
+      [[ -z "$unit" ]] && continue
+      if [[ -v SERVICES_NO_NOW["$unit"] ]]; then
+        log "enable $unit (skipping --now)"
+        run sudo systemctl enable "$unit"
+      else
+        log "enable $unit (--now)"
+        run sudo systemctl enable --now "$unit"
+      fi
+    done < <(group_words "$group" GROUP_SERVICES)
   done
 }
 
@@ -201,6 +237,15 @@ shift $((OPTIND - 1))
 
 SELECTED=("$@")
 ((${#SELECTED[@]})) || SELECTED=("${GROUPS_DEFAULT[@]}")
+
+# Validate selection against the registry
+for g in "${SELECTED[@]}"; do
+  if [[ -z "${GROUP_PACKAGES[$g]+x}" ]]; then
+    echo "unknown group: $g" >&2
+    echo "known groups: ${!GROUP_PACKAGES[*]}" >&2
+    exit 1
+  fi
+done
 
 log "host=$HOST groups=${SELECTED[*]} dry_run=$DRY_RUN"
 [[ -f "$HOST_FILE" ]] && log "loaded $HOST_FILE"
