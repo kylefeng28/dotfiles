@@ -24,8 +24,8 @@
 set -euo pipefail
 
 DOTFILES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-HOST="${HOSTNAME:-$(hostname)}"
 DRY_RUN=false
+source "$(dirname "${BASH_SOURCE[0]}")/setup_helpers.sh"
 
 # ----------------------------------------------------------------- defaults
 GROUPS_DEFAULT=(base dev desktop aur)
@@ -102,28 +102,6 @@ AUTOLOGIN_SESSION=plasma
 HOST_FILE="$DOTFILES/hosts/$HOST/setup.sh"
 # shellcheck disable=SC1090
 [[ -f "$HOST_FILE" ]] && source "$HOST_FILE"
-
-# ------------------------------------------------------------------ helpers
-log() { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
-run() {
-  if $DRY_RUN; then printf '[dry-run] %s\n' "$*"; else "$@"; fi
-}
-
-# write_root_file <path> <content>: only touches the file if content differs
-write_root_file() {
-  local path="$1" content="$2"
-  if [[ -f "$path" ]] && [[ "$(cat "$path" 2>/dev/null)" == "$content" ]]; then
-    echo "up to date: $path"
-    return
-  fi
-  log "writing $path"
-  if $DRY_RUN; then
-    printf '[dry-run] write %s:\n%s\n' "$path" "$content"
-    return
-  fi
-  sudo mkdir -p "$(dirname "$path")"
-  printf '%s\n' "$content" | sudo tee "$path" >/dev/null
-}
 
 aur_helper() {
   command -v paru || command -v yay || true

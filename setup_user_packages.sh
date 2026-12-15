@@ -10,6 +10,8 @@ set -euo pipefail
 DRY_RUN=false
 FORCE=false
 
+source "$(dirname "${BASH_SOURCE[0]}")/setup_helpers.sh"
+
 # group: user. Installed into $HOME by upstream install scripts
 # name -> install command. Skipped when `name` is already on PATH
 # (or in the usual user bin dirs). Hosts can add: USER_PACKAGES[foo]='curl ... | sh'
@@ -27,12 +29,6 @@ declare -A USER_PACKAGES=(
 # Command used to detect an existing install; defaults to the package name.
 declare -A CHECK_CMDS=(
 )
-
-# ------------------------------------------------------------------ helpers
-log() { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
-run() {
-  if $DRY_RUN; then printf '[dry-run] %s\n' "$*"; else "$@"; fi
-}
 
 # have <cmd>: on PATH or in a common user-level bin dir.
 have() {
@@ -56,7 +52,7 @@ install_user_packages() {
   for name in $(printf '%s\n' "${selected[@]}" | sort); do
     local cmd="${CHECK_CMDS[$name]:-$name}"
     if have "$cmd" && ! $FORCE; then
-      echo "already installed: $name"
+      log "already installed: $name"
     else
       log "user install: $name"
       run bash -c "${USER_PACKAGES[$name]}"
