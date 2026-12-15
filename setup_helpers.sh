@@ -31,3 +31,31 @@ write_root_file() {
     _changed=true
   fi
 }
+
+# Helper to run commands inside a target user's DBus/XDG session if active
+run_as_user() {
+  local user="$1"; shift
+  local uid="$(id -u "$user")"
+  local runtime_dir="/run/user/$uid"
+  local prefix=()
+
+  if [[ "$(id -un)" != "$user" ]]; then
+    prefix=(sudo -u "$user")
+  fi
+
+  if [[ -S "$runtime_dir/bus" ]]; then
+    run "${prefix[@]}" env \
+      XDG_RUNTIME_DIR="$runtime_dir" \
+      DBUS_SESSION_BUS_ADDRESS="unix:path=$runtime_dir/bus" \
+      "$@"
+  else
+    run "${prefix[@]}" dbus-run-session -- "$@"
+  fi
+}
+
+prompt_yn() {
+  local prompt="$1"
+  local reply
+  read -r -p "$prompt [y/N]: " reply
+  [[ "$reply" =~ ^[Yy]([Ee][Ss])?$ ]]
+}
