@@ -1,0 +1,20 @@
+snippet! once
+	#ifndef ${1:`toupper(vim_snippets#Filename('$1_H', 'UNTITLED_H'))`}
+	#define $1
+	${0}
+
+	#endif // $1
+
+snippet! printf
+	printf("${0}\n");
+
+snippet! u
+	unsigned
+snippet! u8
+	uint8_t
+snippet! u16
+	uint16_t
+snippet! u32
+	uint32_t
+snippet! trap
+	__asm__("int \$3"); // trap

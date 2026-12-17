@@ -5,24 +5,24 @@
 # Git prompt
 # https://github.com/meyer/fish-prompt/blob/master/fish_prompt.fish
 # https://www.martinklepsch.org/posts/git-prompt-for-fish-shell.html
-set __fish_git_prompt_showcolorhints 'yes'
-set __fish_git_prompt_showdirtystate 'yes'
-set __fish_git_prompt_showupstream 'auto'
-set __fish_git_prompt_show_informative_status 'yes'
-set __fish_git_prompt_char_stateseparator ' '
-set __fish_git_prompt_showstashstate 'yes'
-set __fish_git_prompt_showuntrackedfiles 'yes'
-set __fish_git_prompt_color_branch yellow
-set __fish_git_prompt_color_upstream_ahead green
-set __fish_git_prompt_color_upstream_behind red
+set -g __fish_git_prompt_showcolorhints 'yes'
+set -g __fish_git_prompt_showdirtystate 'yes'
+set -g __fish_git_prompt_showupstream 'auto'
+set -g __fish_git_prompt_show_informative_status 'yes'
+set -g __fish_git_prompt_char_stateseparator ' '
+set -g __fish_git_prompt_showstashstate 'yes'
+set -g __fish_git_prompt_showuntrackedfiles 'yes'
+set -g __fish_git_prompt_color_branch yellow
+set -g __fish_git_prompt_color_upstream_ahead green
+set -g __fish_git_prompt_color_upstream_behind red
 
 # Status Chars
-set __fish_git_prompt_char_dirtystate '!'
-set __fish_git_prompt_char_stagedstate '→'
-set __fish_git_prompt_char_untrackedfiles '☡'
-set __fish_git_prompt_char_stashstate '↩'
-set __fish_git_prompt_char_upstream_ahead '+'
-set __fish_git_prompt_char_upstream_behind '-'
+set -g __fish_git_prompt_char_dirtystate '!'
+set -g __fish_git_prompt_char_stagedstate '→'
+set -g __fish_git_prompt_char_untrackedfiles '☡'
+set -g __fish_git_prompt_char_stashstate '↩'
+set -g __fish_git_prompt_char_upstream_ahead '+'
+set -g __fish_git_prompt_char_upstream_behind '-'
 
 function _remote_hostname
 	echo (whoami)@(hostname -s)

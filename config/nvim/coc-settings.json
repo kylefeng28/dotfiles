@@ -1,0 +1,8 @@
+{
+	"snippets.ultisnips.enable": true,
+	"snippets.ultisnips.directories": [
+		"UltiSnips",
+		"gosnippets/UltiSnips"
+	],
+
+}

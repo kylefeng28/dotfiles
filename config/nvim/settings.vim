@@ -62,6 +62,7 @@ if has('conceal')
 endif
 
 " Disable relative numbering when in insert mode and when lost focus
+set updatetime=2000
 augroup HybridNumbering
 	autocmd!
 	autocmd InsertEnter * set norelativenumber number

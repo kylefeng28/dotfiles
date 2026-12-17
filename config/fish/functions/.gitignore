@@ -1,0 +1,8 @@
+*.fish
+__*.py
+
+bass.fish
+fisher.fish
+
+!fish_*.fish
+!prompt_pwd.fish

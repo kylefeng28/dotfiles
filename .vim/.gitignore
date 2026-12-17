@@ -1,0 +1,8 @@
+.netrwhist
+bundle
+
+# ---
+# Older plugin managers - not used anymore but keeping for reference
+plugged
+autoload/plug.vim*
+plugin/packer_compiled.lua

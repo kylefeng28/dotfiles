@@ -2,11 +2,22 @@
 
 -- Install lazy.nvim
 local lazypath = vim.fn.stdpath('data') .. '/lazy/lazy.nvim'
-if not (vim.uv or vim.loop).fs_stat(lazypath) then
+local fs_stat = (vim.uv or vim.loop).fs_stat
+if not fs_stat(lazypath) then
   local lazyrepo = 'https://github.com/folke/lazy.nvim.git'
-  vim.fn.system({ 'git', 'clone', '--filter=blob:none', '--branch=stable', lazyrepo, lazypath })
+  local out = vim.fn.system({ 'git', 'clone', '--filter=blob:none', '--branch=stable', lazyrepo, lazypath })
+  if vim.v.shell_error ~= 0 then
+    -- e.g. offline: skip plugins instead of erroring on every startup
+    vim.notify('Failed to clone lazy.nvim, plugins disabled:\n' .. out, vim.log.levels.ERROR)
+    return
+  end
 end
 vim.opt.rtp:prepend(lazypath)
+
+-- On a fresh machine nothing is installed yet. The `lazyvim.plugins` import
+-- below needs LazyVim on disk to resolve its specs, so install missing plugins
+-- during the first startup. Afterwards, keep startup fast and don't auto-install.
+local first_run = not fs_stat(vim.fn.stdpath('data') .. '/lazy/LazyVim')
 
 -- Small shim to help migrate packer.nvim to lazy.nvim
 local function setup_plugins()
@@ -21,6 +32,7 @@ local function setup_plugins()
 
   -- in Tim Pope we trust
   use 'tpope/vim-sensible'     -- better default settings
+  -- use 'tpope/vim-endwise'      -- add end keywords - (replaced with nvim-autopairs)
   use 'tpope/vim-unimpaired'   -- better default mappings
   use 'tpope/vim-surround'     -- quoting/parenthesizing made simple
   use 'tpope/vim-repeat'       -- required to support `.` with some plugins
@@ -128,7 +140,20 @@ local function setup_plugins()
   -- Git Gutter
   use 'airblade/vim-gitgutter'
 
-  use 'w0rp/ale'
+  use { 'dense-analysis/ale',
+    config = function()
+      -- Configuration options for ALE can go here
+      vim.g.ale_linters = {
+        python = { "ruff" },
+      }
+
+      vim.g.ale_fixers = {
+        python = { "ruff", "ruff_format" },
+      }
+
+      -- vim.g.ale_fix_on_save = 1
+    end,
+  }
 
   use 'easymotion/vim-easymotion'
   vim.g.EasyMotion_do_mapping = 0
@@ -141,6 +166,7 @@ local function setup_plugins()
   ]]
 
   -- Colors
+  -- use 'flazz/vim-colorschemes'
   use { 'catppuccin/nvim', name = 'catppuccin', priority = 900 }
 
   -- Lualine
@@ -174,7 +200,7 @@ local function setup_plugins()
 
   -- Treesitter
   use { 'nvim-treesitter/nvim-treesitter', build = ':TSUpdate' }
-  use 'p00f/nvim-ts-rainbow' -- Rainbow parentheses
+  -- use 'p00f/nvim-ts-rainbow' -- Rainbow parentheses
 
   -- vimwiki
   use { 'vimwiki/vimwiki', keys = { { '<Leader>ww', '<Plug>VimwikiIndex<CR>' } } }
@@ -204,6 +230,8 @@ local function setup_plugins()
     }
   end
 
+  -- use 'terryma/vim-multiple-cursors'
+
   -- Indent level lines
   use { 'lukas-reineke/indent-blankline.nvim',
     main = 'ibl',
@@ -218,13 +246,6 @@ local function setup_plugins()
       end
     end
   }
-
--- Damian Conway -- More Instantly Better Vim
--- https://www.youtube.com/watch?v=aHm36-na4-4
--- 'dir': '~/.vim/bundle/morevim'
---
--- TODO FIXME
--- use 'thoughtstream/Damian-Conway-s-Vim-Setup', { 'rtp': 'plugin' }
 
   use 'joshukraine/dragvisuals'
   vim.cmd [[
@@ -262,7 +283,7 @@ end
 require('lazy').setup({
   spec = setup_plugins(),
   install = {
-    missing = false, -- don't install missing plugins on startup
+    missing = first_run, -- only install missing plugins on the very first startup
   },
   checker = {
     enabled = true, -- don't automatically check for plugin updates

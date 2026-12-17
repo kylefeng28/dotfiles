@@ -1,5 +1,15 @@
-build
+build/
+sync/
 *.userdb
 installation.yaml
-sync
 user.yaml
+
+# rime-phah-taibun
+rime-phah-taibun/
+lua/phah_taibun_*.lua
+moe700.yaml
+phah_taibun.dict.yaml
+phah_taibun.schema.yaml
+hanlo_rules.yaml
+hoabun_map.txt
+lighttone_rules.json

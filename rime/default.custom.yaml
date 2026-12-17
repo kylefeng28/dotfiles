@@ -3,5 +3,6 @@ patch:
     - schema: terra_pinyin
       # - schema: luna_pinyin
     - schema: bpmf_py
+    - schema: phah_taibun
 
   translator/dictionary: personal

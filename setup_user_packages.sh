@@ -24,6 +24,7 @@ declare -A USER_PACKAGES=(
   [opencode]="curl -fsSL https://opencode.ai/v2/install | bash"
   [kiro-cli]="curl -fsSL https://cli.kiro.dev/install | bash"
   [hermes]="curl -fsSL https://hermes-agent.nousresearch.com/install.sh | bash"
+  [codex]="curl -fsSL https://chatgpt.com/codex/install.sh | sh"
 )
 
 # Command used to detect an existing install; defaults to the package name.

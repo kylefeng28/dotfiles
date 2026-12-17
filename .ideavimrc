@@ -1,0 +1,45 @@
+# ~/.ideavimrc
+
+source ~/.vimrc
+
+inoremap <CR> <CR>
+nnoremap <Space>E :edit ~/.ideavimrc<CR>
+nnoremap <Space>R :source ~/.ideavimrc<CR>
+
+# IdeaVIM plugins
+set surround
+set which-key
+set commentary
+
+" https://ikenox.info/blog/getting-started-ideavim/
+" https://github.com/ikenox/dotfiles/blob/master/intellij/ideavimrc
+" https://github.com/rstacruz/vim-coc-settings
+
+" general
+nnoremap ,a :action GotoAction<CR>
+vnoremap ,a :action GotoAction<CR>
+nnoremap ,e :action SearchEverywhere<CR>
+nnoremap ,s :action FileStructurePopup<CR>
+nnoremap ,g :action FindInPath<CR>
+nnoremap ,r :action RecentFiles<CR>
+nnoremap ,c :action CallHierarchy<CR>
+nnoremap <Space>b :action ShowBookmarks<CR>
+
+" jump on code
+nnoremap gd :action GotoDeclaration<CR>
+nnoremap gs :action GotoSuperMethod<CR>
+nnoremap gi :action GotoImplementation<CR>
+nnoremap gf :action GotoFile<CR>
+nnoremap gb :action JumpToLastChange<CR>
+nnoremap gr :action ShowUsages<CR>
+
+" code editing
+nnoremap <Space>cr :action RenameElement<CR>
+nnoremap <Space>, :action ShowIntentionActions<CR>
+
+nnoremap K :action QuickJavaDoc<CR>
+
+" Configure conflicting keys between IntelliJ and IdeaVIM
+" https://github.com/JetBrains/ideavim/wiki/sethandler
+" Use vim handlers in normal and visual mode, and IDE handlers in insert mode
+sethandler n-v:vim i:ide

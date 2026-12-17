@@ -24,3 +24,6 @@ rime:
 - https://github.com/Mintimate/oh-my-rime/blob/main/terra_pinyin.schema.yaml
 - https://github.com/rime/rime-bopomofo/blob/master/bopomofo.schema.yaml
 - https://github.com/zongxinbo/rime-zong/blob/master/schemas/pinyin_ice/pinyin_ice.schema.yaml
+
+### Appendix
+On macOS, Squirrel system schemas/dicts are located at `/Library/Input Methods/Squirrel.app/Contents/SharedSupport/`

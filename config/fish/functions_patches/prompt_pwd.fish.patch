@@ -1,0 +1,32 @@
+1d0
+< # localization: tier1
+27a27,34
+>     function _replace
+>       argparse -N 2 -- $argv
+>       set -l pattern $argv[1]
+>       set -l replaceWith $argv[2]
+>       # sed s#^pattern($|/)#replaceWith#
+>       string replace -r '^'"$pattern"'($|/)' $replaceWith'$1' $argv[3]
+>     end
+> 
+29c36,37
+<         set -l tmp (__fish_unexpand_tilde $path)
+---
+>         set -l tmp $path
+>         set -l replaced 0
+31c39,51
+<         if test "$fish_prompt_pwd_dir_length" -eq 0
+---
+>         # Replace $HOME with "~"
+>         set -l realhome (string escape --style=regex -- ~)
+>         set -l tmp (_replace $realhome '~' $tmp)
+> 
+>         # Replace workplace (/workplace/$USER or ~/workplace)
+>         set -l tmp (_replace "(?:/workplace/$USER|~/workplace)" '[workplace]' $tmp)
+>         and set -l replaced 1
+> 
+>         # Replace dotfiles
+>         set -l tmp (_replace "~/dotfiles" '[dotfiles]' $tmp)
+>         and set -l replaced 1
+> 
+>         if test "$replaced" -eq 1; or test "$fish_prompt_pwd_dir_length" -eq 0

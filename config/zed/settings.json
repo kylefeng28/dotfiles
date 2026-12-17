@@ -7,15 +7,38 @@
 // custom settings, run `zed: open default settings` from the
 // command palette (cmd-shift-p / ctrl-shift-p)
 {
+  "project_panel": {
+    "dock": "left",
+  },
+  "outline_panel": {
+    "dock": "left",
+  },
+  "collaboration_panel": {
+    "dock": "left",
+  },
+  "git_panel": {
+    "dock": "left",
+  },
+  "agent_buffer_font_size": 16.0,
+  "agent_ui_font_size": 16.0,
+  "edit_predictions": {
+    "provider": "zed",
+  },
   "format_on_save": "off",
-  "theme": "One Light",
+  "theme": "Ayu Mirage",
   "telemetry": {
     "diagnostics": true,
-    "metrics": true,
+    "metrics": false,
   },
   "redact_private_values": true,
+  "language_models": {
+    "ollama": {
+      "api_url": "http://localhost:11434",
+    },
+  },
 
   "agent": {
+    "dock": "right",
     "enabled": true,
     "default_model": {
       "provider": "zed.dev",
@@ -23,8 +46,8 @@
     },
   },
   "confirm_quit": true,
-  "ui_font_size": 14,
-  "buffer_font_size": 14,
+  "ui_font_size": 16.0,
+  "buffer_font_size": 16.0,
 
   // "theme": {
   //   "mode": "system",
@@ -50,8 +73,7 @@
       "type": "custom",
       "command": "~/.local/bin/kiro-cli",
       "args": ["acp"],
-      "env": {}
-    }
+      "env": {},
+    },
   },
-
 }

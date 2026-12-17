@@ -1,4 +1,3 @@
-" ~/.vim/init.vim
 " ~/.config/nvim/init.vim
 
 " Disable netrw in favor of nvim-tree
@@ -22,6 +21,7 @@ endif
 nmap <Leader>E :edit $MYVIMRC<CR>
 nmap <Leader>R :source $MYVIMRC<CR>
 nmap <Leader>P :edit $VIM_CONFIG/lua/plugins.lua<CR>
+nmap <Leader>PP :edit $VIM_CONFIG/lua/plugin_specs<CR>
 nmap <Leader>M :edit $VIM_CONFIG/mappings.vim<CR>
 nmap <Leader>I :Lazy<CR>
 

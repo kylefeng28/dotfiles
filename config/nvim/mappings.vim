@@ -20,7 +20,7 @@ noremap gk k
 
 " Toggle paste mode
 " Usually, it's preferred to use the + register to paste
-set pastetoggle=<F2>
+" set pastetoggle=<F2>
 
 " Tabs
 noremap <C-w>t :tabnew<CR>

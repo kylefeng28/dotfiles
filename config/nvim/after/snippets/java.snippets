@@ -1,0 +1,12 @@
+# Constructor
+snippet! c
+	public ${1:`vim_snippets#Filename("$1", "constructor")`}(${2}) {
+		${0:${VISUAL}}
+	}
+
+# Scanner
+snippet! sc
+	Scanner sc = new Scanner(${1:System.in});
+	while (sc.hasNext()) {
+		${0:${VISUAL}}
+	}

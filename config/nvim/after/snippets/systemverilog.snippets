@@ -1,0 +1,31 @@
+# Module block with parameters
+snippet modp
+	module ${1:module_name}(
+		${3}
+	);
+
+		${0}
+
+	endmodule
+
+# Module block with parameters
+snippet modp
+	module ${1:module_name} #(parameter N=${2}) (
+		${3}
+	);
+
+		${0}
+
+	endmodule
+# Timescale
+snippet timescale
+	\`timescale 1ns / 1ps
+	\`default_nettype none
+
+snippet init
+	initial begin
+		${0:${VISUAL}}
+	end
+
+snippet mon
+	$monitor("At time %t: ${1:var}=%h", $time, $1);

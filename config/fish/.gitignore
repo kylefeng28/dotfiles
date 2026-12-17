@@ -1,8 +1,22 @@
 fish_history
 fish_variables
 
+config.fish.local
+
 completions/*
 conf.d/z.fish
 
+# fishmarks
+conf.d/fishmarks.fish
+
+# kiro-cli
+conf.d/00_fig_pre.fish
+conf.d/99_fig_post.fish
+
+# sdkman
+conf.d/sdk.fish
+functions/__sdkman-noexport-init.sh
+
+conf.d/fzf.fish
+
 fishd.*
-config.fish.local
